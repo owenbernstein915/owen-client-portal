@@ -67,9 +67,12 @@ export function mergeContent(base, draft, live) {
 function approvedEmail(email, env) {
   if (typeof email !== 'string' || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return null;
   let entries;
-  try { entries = JSON.parse(env.PORTAL_SIGNUP_ALLOWLIST_JSON || '{}'); }
-  catch { fail(503, 'Client account approvals need to be configured by Owen.'); }
-  if (!entries || typeof entries !== 'object' || Array.isArray(entries)) fail(503, 'Client account approvals need to be configured by Owen.');
+  try {
+    const primary = JSON.parse(env.PORTAL_SIGNUP_ALLOWLIST_JSON || '{}');
+    const extra = JSON.parse(env.PORTAL_SIGNUP_ALLOWLIST_EXTRA_JSON || '{}');
+    if (!primary || typeof primary !== 'object' || Array.isArray(primary) || !extra || typeof extra !== 'object' || Array.isArray(extra)) throw new Error('Invalid signup allowlist.');
+    entries = { ...primary, ...extra };
+  } catch { fail(503, 'Client account approvals need to be configured by Owen.'); }
   const key = email.trim().toLowerCase();
   const entry = Object.hasOwn(entries, key) ? entries[key] : null;
   if (!entry || !['admin', 'editor', 'viewer'].includes(entry.role) || !Array.isArray(entry.sites) ||
@@ -303,9 +306,9 @@ export function makeHandler({ env = process.env, fetcher = fetch, now = Date.now
         if (!client) fail(404,'Website content not found.');
         return await databaseContent({action,client,url,auth:''});
       }
-      if (action === 'config') return respond({ configured: !!(env.SUPABASE_URL && env.SUPABASE_PUBLISHABLE_KEY && env.GITHUB_TOKEN && (env.PORTAL_ACCESS_JSON || env.PORTAL_SIGNUP_ALLOWLIST_JSON)), signupEnabled: !!env.PORTAL_SIGNUP_ALLOWLIST_JSON, supabaseUrl: env.SUPABASE_URL || '', supabaseKey: env.SUPABASE_PUBLISHABLE_KEY || '' });
+      if (action === 'config') return respond({ configured: !!(env.SUPABASE_URL && env.SUPABASE_PUBLISHABLE_KEY && env.GITHUB_TOKEN && (env.PORTAL_ACCESS_JSON || env.PORTAL_SIGNUP_ALLOWLIST_JSON)), signupEnabled: !!(env.PORTAL_SIGNUP_ALLOWLIST_JSON || env.PORTAL_SIGNUP_ALLOWLIST_EXTRA_JSON), supabaseUrl: env.SUPABASE_URL || '', supabaseKey: env.SUPABASE_PUBLISHABLE_KEY || '' });
       if (action === 'signup') {
-        if (!env.SUPABASE_URL || !env.SUPABASE_PUBLISHABLE_KEY || !env.PORTAL_SIGNUP_ALLOWLIST_JSON) fail(503, 'Client signup is not configured yet.');
+        if (!env.SUPABASE_URL || !env.SUPABASE_PUBLISHABLE_KEY || !(env.PORTAL_SIGNUP_ALLOWLIST_JSON || env.PORTAL_SIGNUP_ALLOWLIST_EXTRA_JSON)) fail(503, 'Client signup is not configured yet.');
         const email = (await readBody(request))?.email;
         if (typeof email !== 'string' || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) fail(400, 'Enter a valid email address.');
         const normalized = email.trim().toLowerCase();
