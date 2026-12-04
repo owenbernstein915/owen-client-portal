@@ -1,6 +1,7 @@
 import libelulaSchema from './schema.mjs';
 import littleDaisySchema from './little-daisy-schema.mjs';
 import mediaRemixedSchema from './media-remixed-schema.mjs';
+import jodieThorzSchema from './jodie-thorz-schema.mjs';
 
 // Add one entry per client. Repository paths are controlled by you, never by
 // request parameters. Do not put tokens or passwords in this file.
@@ -40,4 +41,12 @@ export const clients = [{
   liveUrl: 'https://mediaremixed.com/',
   draftUrl: '',
   schema: mediaRemixedSchema,
+}, {
+  id: 'jodie-thorz',
+  name: 'Jodie Thorz Art',
+  location: 'Montclair, New Jersey',
+  contentBackend: 'supabase',
+  liveUrl: 'https://jodie-art-studio.odoggie915.chatgpt.site/',
+  uploadPrefix: 'public/images/uploads/',
+  schema: jodieThorzSchema,
 }];

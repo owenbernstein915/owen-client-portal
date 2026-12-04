@@ -299,7 +299,8 @@ export function makeHandler({ env = process.env, fetcher = fetch, now = Date.now
       if (!methods[action]) fail(404, 'Unknown action.');
       if (request.method !== methods[action]) fail(405, 'Method not allowed.');
       if (action === 'public-content' || action === 'public-image') {
-        const client=clients.find(item=>item.id==='media-remixed');
+        const client=clients.find(item=>item.id===url.searchParams.get('site') && item.contentBackend==='supabase');
+        if (!client) fail(404,'Website content not found.');
         return await databaseContent({action,client,url,auth:''});
       }
       if (action === 'config') return respond({ configured: !!(env.SUPABASE_URL && env.SUPABASE_PUBLISHABLE_KEY && env.GITHUB_TOKEN && (env.PORTAL_ACCESS_JSON || env.PORTAL_SIGNUP_ALLOWLIST_JSON)), signupEnabled: !!env.PORTAL_SIGNUP_ALLOWLIST_JSON, supabaseUrl: env.SUPABASE_URL || '', supabaseKey: env.SUPABASE_PUBLISHABLE_KEY || '' });

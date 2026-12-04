@@ -51,8 +51,11 @@ export function makeDatabaseContentHandler({ env, external, respond, fail, valid
     if (action === 'public-content') {
       const row = await published(client, '');
       if (!row) fail(404,'Website content not found.');
-      const content=row.content.website.episodes.youtube_sync===false ? row.content : includeYouTube(row.content,await youtube());
-      return new Response(JSON.stringify(content.website),{headers:{'content-type':'application/json','cache-control':'no-store','access-control-allow-origin':'*','x-content-type-options':'nosniff'}});
+      if (client.id === 'media-remixed') {
+        const content=row.content.website.episodes.youtube_sync===false ? row.content : includeYouTube(row.content,await youtube());
+        return new Response(JSON.stringify(content.website),{headers:{'content-type':'application/json','cache-control':'no-store','access-control-allow-origin':'*','x-content-type-options':'nosniff'}});
+      }
+      return new Response(JSON.stringify(row.content),{headers:{'content-type':'application/json','cache-control':'no-store','access-control-allow-origin':'*','x-content-type-options':'nosniff'}});
     }
     if (action === 'public-image' || action === 'image' && imagePattern.test(url.searchParams.get('path') || '')) {
       const path = url.searchParams.get('path') || '';
@@ -68,10 +71,13 @@ export function makeDatabaseContentHandler({ env, external, respond, fail, valid
       return new Response(await response.arrayBuffer(),{headers:{'content-type':'image/jpeg','cache-control':'private, max-age=300','x-content-type-options':'nosniff'}});
     }
     if (action === 'content') {
-      const [saved,feed]=await Promise.all([state(client,auth),youtube()]);
+      const saved=await state(client,auth);
+      if (client.id !== 'media-remixed') return respond({...saved,schema:client.schema});
+      const feed=await youtube();
       return respond({...saved,content:includeYouTube(saved.content,feed),youtube:feed,schema:client.schema});
     }
     if (action === 'youtube') {
+      if (client.id !== 'media-remixed') fail(404,'YouTube sync is not configured for this website.');
       const feed=await youtube();
       if(feed.unavailable) fail(503,'YouTube is temporarily unavailable. Try again shortly.');
       return respond(feed);
